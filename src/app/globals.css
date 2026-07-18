@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-neutral-50 text-neutral-900 antialiased;
+}
+
+/* Tamaño de fuente base más grande en toda la app: pensado para personas
+   mayores o con dificultad visual, uno de los públicos objetivo de la app. */
+html {
+  font-size: 17px;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-white font-semibold text-lg shadow-sm transition active:scale-[0.98] hover:bg-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-brand-700 font-semibold text-lg border-2 border-brand-200 shadow-sm transition active:scale-[0.98] hover:bg-brand-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-300 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .card {
+    @apply rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200 p-4 sm:p-5;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold;
+  }
+}
+
+/* Indicador visual mientras el reconocimiento de voz está escuchando */
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(234, 88, 12, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0);
+  }
+}
+
+.listening-pulse {
+  animation: pulse-ring 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

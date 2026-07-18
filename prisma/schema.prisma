@@ -1,0 +1,130 @@
+// Esquema de base de datos para Loteriascol
+// Loterias tradicionales, chances y Baloto de Colombia + resultados históricos
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Categoría general del juego, usada para agrupar en las listas de la app
+enum GameCategory {
+  BALOTO // Baloto y Baloto Revancha
+  LOTERIA_TRADICIONAL // Loterías departamentales/municipales (Bogotá, Medellín, etc.)
+  CHANCE // Chances / apuestas permanentes (Sinuano, Chontico, Astro, etc.)
+}
+
+/// Estado de una fuente de scraping para un juego (permite saber si una fuente
+/// está fallando y usar la otra como respaldo).
+enum SourceStatus {
+  OK
+  FAILING
+  UNKNOWN
+}
+
+/// Catálogo de loterías, chances y Baloto disponibles en la app.
+model Game {
+  id          String       @id @default(cuid())
+  /// Slug único usado en las URLs, ej: "baloto", "loteria-de-bogota", "sinuano-dia"
+  slug        String       @unique
+  /// Nombre para mostrar, ej: "Lotería de Bogotá"
+  name        String
+  /// Nombre corto opcional para chips/listas compactas
+  shortName   String?
+  category    GameCategory
+  /// Región/departamento asociado (si aplica), ej: "Bogotá D.C.", "Antioquia"
+  region      String?
+  /// Días de la semana en que se realiza el sorteo (0=domingo ... 6=sábado)
+  drawDays    Int[]
+  /// Hora habitual del sorteo en formato HH:mm (America/Bogota)
+  drawTime    String?
+  /// Orden de aparición dentro de su categoría en las listas de la app
+  sortOrder   Int          @default(0)
+  /// Si el juego está activo/visible en la app
+  isActive    Boolean      @default(true)
+  /// Alias de búsqueda (sinónimos, variantes de escritura) para mejorar el buscador y la voz
+  aliases     String[]
+  logoUrl     String?
+  /// Fecha del próximo sorteo. Se actualiza con el valor tomado directamente de la
+  /// fuente cuando esté disponible; si no, la UI la calcula a partir de drawDays.
+  nextDrawDate      DateTime?
+  /// Texto del premio acumulado para el próximo sorteo, tal como lo publica la fuente
+  nextDrawPrizeText String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  results       DrawResult[]
+  sourceConfigs GameSource[]
+
+  @@index([category])
+}
+
+/// Configuración de una fuente externa (sitio web) para un juego específico,
+/// permite tener varias fuentes por juego y usarlas como respaldo entre sí.
+model GameSource {
+  id           String       @id @default(cuid())
+  gameId       String
+  game         Game         @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  /// Identificador de la fuente, ej: "loteriasdehoy", "resultadodelaloteria"
+  sourceKey    String
+  /// URL exacta de la página de resultados de este juego en la fuente
+  sourceUrl    String
+  /// Prioridad de uso (menor = se intenta primero)
+  priority     Int          @default(0)
+  status       SourceStatus @default(UNKNOWN)
+  lastCheckedAt DateTime?
+  lastSuccessAt DateTime?
+  lastError    String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([gameId, sourceKey])
+  @@index([sourceKey])
+}
+
+/// Un resultado de sorteo para un juego en una fecha específica.
+model DrawResult {
+  id            String   @id @default(cuid())
+  gameId        String
+  game          Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  /// Fecha del sorteo (sin hora, se usa medianoche UTC del día del sorteo en Bogotá)
+  drawDate      DateTime
+  /// Número(s) ganador(es) tal como se publican, ej: "04-11-22-28-35-06" o "7532"
+  winningNumber String
+  /// Serie del sorteo, cuando aplica (loterías tradicionales)
+  series        String?
+  /// Premio mayor en pesos colombianos (valor entero, sin decimales)
+  mainPrize     BigInt?
+  /// Texto del premio tal como lo publica la fuente (por si no es parseable a número)
+  mainPrizeText String?
+  /// Fuente desde la que se obtuvo este resultado específico
+  sourceKey     String
+  sourceUrl     String?
+  /// Marca si el resultado ya fue verificado por venir de al menos 2 fuentes coincidentes
+  verified      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([gameId, drawDate])
+  @@index([gameId, drawDate(sort: Desc)])
+}
+
+/// Registro de ejecuciones del scraper, para diagnóstico y monitoreo.
+model ScrapeLog {
+  id            String   @id @default(cuid())
+  /// Momento en que inició la ejecución del scraper (cron)
+  startedAt     DateTime @default(now())
+  finishedAt    DateTime?
+  /// Cantidad de juegos procesados
+  gamesTotal    Int      @default(0)
+  /// Cantidad de resultados nuevos o actualizados guardados
+  resultsSaved  Int      @default(0)
+  /// Cantidad de errores durante la corrida
+  errorsCount   Int      @default(0)
+  /// Detalle de errores en formato JSON (lista de {gameSlug, sourceKey, message})
+  errorsDetail  Json?
+  triggeredBy   String?  // "cron" | "manual" | etc.
+}
