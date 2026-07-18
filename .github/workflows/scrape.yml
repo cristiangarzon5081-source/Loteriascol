@@ -1,0 +1,28 @@
+name: Actualizar resultados de loterías
+
+# El plan gratuito (Hobby) de Vercel solo permite 1 ejecución de cron job al
+# día, pero varios chances y el Baloto tienen sorteos varias veces al día.
+# Este workflow, totalmente gratuito en GitHub Actions, llama al endpoint de
+# scraping cada 30 minutos como complemento o alternativa al cron de Vercel.
+#
+# Requiere configurar estos secrets en GitHub (Settings > Secrets and
+# variables > Actions):
+#   - APP_BASE_URL: URL pública de la app, ej. https://loteriascol.vercel.app
+#   - CRON_SECRET: el mismo valor configurado como variable de entorno en Vercel
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Llamar al endpoint de scraping
+        run: |
+          curl -sf -X GET "${APP_BASE_URL}/api/cron/scrape" \
+            -H "Authorization: Bearer ${CRON_SECRET}"
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

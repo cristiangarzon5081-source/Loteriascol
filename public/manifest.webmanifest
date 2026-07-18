@@ -1,0 +1,26 @@
+{
+  "name": "LoteriasCol - Resultados de loterías y chances de Colombia",
+  "short_name": "LoteriasCol",
+  "description": "Resultados reales de todas las loterías, chances y el Baloto de Colombia, con buscador y asistente de voz.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
+  "orientation": "portrait-primary",
+  "lang": "es-CO",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
